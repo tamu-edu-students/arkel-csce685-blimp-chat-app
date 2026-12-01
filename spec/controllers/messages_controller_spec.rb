@@ -37,6 +37,28 @@ RSpec.describe MessagesController, type: :controller do
           }.not_to change(Message, :count)
         end
       end
+
+      it 'attaches uploaded images to the message' do
+        tempfile = Tempfile.new([ 'test-image', '.png' ])
+        tempfile.binmode
+        tempfile.write("\x89PNG\r\n\x1a\n")
+        tempfile.rewind
+        uploaded_file = Rack::Test::UploadedFile.new(tempfile.path, 'image/png')
+
+        post :create, params: {
+          message: {
+            body: 'Test message',
+            lat: 34.729847,
+            lon: -86.5859011,
+            images: [ uploaded_file ]
+          }
+        }
+
+        expect(Message.last.images).to be_attached
+        expect(Message.last.images.first.content_type).to eq('image/png')
+      ensure
+        tempfile&.close!
+      end
     end
 
     context 'when user is not logged in' do

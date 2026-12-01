@@ -10,6 +10,10 @@ class Message < ApplicationRecord
   validates :ecef_y, presence: true
   validates :ecef_z, presence: true
 
+  has_many_attached :images do |attachable|
+    attachable.variant :thumb, resize_to_limit: [ 300, 300 ], preprocessed: true
+  end
+
   # Callbacks
   before_save :strip_body_whitespace
 

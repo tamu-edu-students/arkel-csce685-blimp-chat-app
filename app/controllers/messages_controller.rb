@@ -25,7 +25,7 @@ class MessagesController < ApplicationController
   private
 
   def message_params
-    p = params.require(:message).permit(:body, :user_id, :lat, :lon, :address)
+    p = params.require(:message).permit(:body, :user_id, :lat, :lon, :address, images: [])
     cartesian = if p[:lat] && p[:lon]
       MessageHelper.geo_to_cartesian(p[:lat].to_f, p[:lon].to_f)
     elsif p[:address]
@@ -34,7 +34,7 @@ class MessagesController < ApplicationController
       [ nil, nil, nil ]
     end
     Rails.logger.info("Cartesian coordinates: #{cartesian.inspect}")
-    p.permit(:body, :user_id).merge(
+    p.slice(:body, :user_id, :images).merge(
       ecef_x: cartesian[0],
       ecef_y: cartesian[1],
       ecef_z: cartesian[2]

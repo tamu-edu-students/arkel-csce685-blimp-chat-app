@@ -183,6 +183,15 @@
             <div class="body">
               <%= h(msg.body.strip) %>
             </div>
+            <% if msg.images.attached? %>
+              <div class="attachments">
+                <% msg.images.each do |image| %>
+                  <div class="attachment">
+                    <%= link_to image_tag(image.variant(:thumb)), url_for(image), target: "_blank" %>
+                  </div>
+                <% end %>
+              </div>
+            <% end %>
           </div>
         <% end %>
       <% end %>
@@ -191,14 +200,15 @@
     <% if @new_message%>
       <div class="composer">
         <%= form_with model: @new_message, url: messages_path, local: true do |f| %>
-        <% if params[:lat].present? && params[:lon].present? %>
-          <%= f.hidden_field :lat, value: params[:lat] %>
-          <%= f.hidden_field :lon, value: params[:lon] %>
-        <% elsif params[:address].present? %>
-          <%= f.hidden_field :address, value: params[:address] %>
-        <% end %>
+          <% if params[:lat].present? && params[:lon].present? %>
+            <%= f.hidden_field :lat, value: params[:lat] %>
+            <%= f.hidden_field :lon, value: params[:lon] %>
+          <% elsif params[:address].present? %>
+            <%= f.hidden_field :address, value: params[:address] %>
+          <% end %>
           <%= f.label :body, "New Message" %>
           <%= f.text_area :body, rows: 4, required: true, placeholder: "Type your message here..." %>
+          <%= f.file_field :images, multiple: true, accept: "image/*", class: "attachment-input", aria: { label: "Upload image attachments" } %>
           <%= f.submit "Send" %>
         <% end %>
       </div>
