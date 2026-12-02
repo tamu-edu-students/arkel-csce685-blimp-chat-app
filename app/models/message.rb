@@ -10,8 +10,10 @@ class Message < ApplicationRecord
   validates :ecef_y, presence: true
   validates :ecef_z, presence: true
 
+  validates :expires_at, presence: true, if: -> { expires_at.present? && expires_at > Time.current }
+
   has_many_attached :images do |attachable|
-    attachable.variant :thumb, resize_to_limit: [ 300, 300 ], preprocessed: true
+    attachable.variant :thumb, resize_to_limit: [ 150, 150 ], preprocessed: true
   end
 
   # Callbacks
@@ -26,6 +28,10 @@ class Message < ApplicationRecord
       (ecef_z - z)**2
     )
   end
+
+  scope :cleanup_expired_messages, -> {
+    where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).delete_all
+  }
 
   # Class method (scope): Find messages within FIXED 500m radius
   # Radius is not configurable per requirements (US4.1)
@@ -59,8 +65,8 @@ class Message < ApplicationRecord
         POW(ecef_z - #{z.to_f}, 2)
       ) AS distance"
     )
-    # Order by closest first
-    .order("distance ASC")
+    # Order by most recent first
+    .order("created_at DESC")
   }
 
   private

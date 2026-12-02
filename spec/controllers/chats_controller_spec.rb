@@ -87,6 +87,30 @@ RSpec.describe ChatsController, type: :controller do
       end
     end
 
+    context 'with lat and lon cookies' do
+      before do
+        session[:user_id] = user.id
+        cookies[:lat] = '30.615'
+        cookies[:lon] = '-96.341'
+      end
+
+      it 'uses cookie coordinates to find messages' do
+        message = Message.create!(
+          user: user,
+          body: 'Cookie-based message',
+          ecef_x: -606693,
+          ecef_y: -5459887,
+          ecef_z: 3229843
+        )
+
+        get :index
+
+        expect(response).to have_http_status(:success)
+        expect(assigns(:messages)).to include(message)
+        expect(assigns(:new_message)).to be_a(Message)
+      end
+    end
+
     context 'when geocoding fails (returns nil)' do
       before do
         session[:user_id] = user.id

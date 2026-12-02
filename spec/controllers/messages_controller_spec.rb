@@ -59,6 +59,19 @@ RSpec.describe MessagesController, type: :controller do
       ensure
         tempfile&.close!
       end
+
+      it 'creates a message using lat/lon cookies' do
+        cookies[:lat] = '34.729847'
+        cookies[:lon] = '-86.5859011'
+
+        expect {
+          post :create, params: { message: { body: 'Cookie location message' } }
+        }.to change(Message, :count).by(1)
+
+        expect(Message.last.ecef_x).to be_present
+        expect(Message.last.ecef_y).to be_present
+        expect(Message.last.ecef_z).to be_present
+      end
     end
 
     context 'when user is not logged in' do

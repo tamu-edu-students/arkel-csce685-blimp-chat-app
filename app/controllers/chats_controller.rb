@@ -3,19 +3,14 @@ class ChatsController < ApplicationController
   before_action :require_login
 
   def index
-    # Use SQL-based radius filtering from Message model
-    if (params[:lat] && params[:lon]) || params[:address]
-      x, y, z = cartesian
-      # Check if geocoding was successful (coordinates are not nil)
-      if x && y && z
-        @messages = Message.within_radius(x, y, z)
-        @new_message = Message.new
-      else
-        # Geocoding failed, show empty state
-        @messages = []
-        @new_message = nil
-      end
+    x, y, z = cartesian
+    # Check if geocoding was successful (coordinates are not nil)
+    if x && y && z
+      Message.cleanup_expired_messages
+      @messages = Message.within_radius(x, y, z)
+      @new_message = Message.new
     else
+      # Geocoding failed, show empty state
       @messages = []
       @new_message = nil
     end
@@ -25,10 +20,15 @@ class ChatsController < ApplicationController
 
   def cartesian
     p = params.permit(:lat, :lon, :address)
-    if p[:lat] && p[:lon]
+
+    if p[:lat].present? && p[:lon].present?
       MessageHelper.geo_to_cartesian(p[:lat].to_f, p[:lon].to_f)
-    elsif p[:address]
+    elsif p[:address].present?
       MessageHelper.address_to_cartesian(p[:address])
+    elsif cookies[:lat].present? && cookies[:lon].present?
+      MessageHelper.geo_to_cartesian(cookies[:lat].to_f, cookies[:lon].to_f)
+    elsif cookies[:address].present?
+      MessageHelper.address_to_cartesian(cookies[:address])
     else
       [ nil, nil, nil ]
     end

@@ -1,0 +1,21 @@
+<div class="message <%= 'mine' if msg.user_id == current_user.id %>">
+    <div class="meta">
+        <strong><%= msg.user.display_name %></strong>
+        <span class="ts"><%= msg.created_at.strftime("%Y-%m-%d %H:%M:%S") %></span>
+        <% if msg.respond_to?(:distance) %>
+        <span class="distance"><%= msg.distance.to_i %> m away</span>
+        <% end %>
+    </div>
+    <div class="body">
+        <%= h(msg.body.strip) %>
+    </div>
+    <% if msg.images.attached? %>
+        <div class="attachments">
+        <% msg.images.each do |image| %>
+            <div class="attachment">
+            <%= link_to image_tag(image.variant(:thumb)), url_for(image), target: "_blank" %>
+            </div>
+        <% end %>
+        </div>
+    <% end %>
+</div>
