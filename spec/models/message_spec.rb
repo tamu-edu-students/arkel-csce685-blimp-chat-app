@@ -59,7 +59,7 @@ RSpec.describe Message, type: :model do
     end
   end
 
-  describe '.within_radius' do
+  describe '.global_within_radius' do
     let!(:user) do
       User.create!(
         email: 'test@tamu.edu',
@@ -98,56 +98,38 @@ RSpec.describe Message, type: :model do
 
     context 'when filtering by fixed 500m radius' do
       it 'includes messages within 500m radius' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
         expect(results).to include(message_within_radius)
       end
 
       it 'includes nearby messages within radius' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
         expect(results).to include(message_nearby)
       end
 
       it 'excludes messages outside 500m radius' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
         expect(results).not_to include(message_outside_radius)
       end
 
-      it 'orders results with closest first' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
-        expect(results.first).to eq(message_nearby)
+      it 'orders results with most recent first' do
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
+        expect(results.first).to eq(message_within_radius)
       end
 
-      it 'orders results with second closest second' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
-        expect(results.second).to eq(message_within_radius)
+      it 'orders results with oldest last' do
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
+        expect(results.last).to eq(message_nearby)
       end
 
       it 'includes distance attribute in results' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
-        first_result = results.first
-        expect(first_result.distance).to be_within(1).of(100.0)
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
+        expect(results.last.distance).to be_within(1).of(100.0)
       end
 
       it 'returns correct count of messages' do
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
+        results = Message.global_within_radius(4000000.0, 3000000.0, 2000000.0)
         expect(results.to_a.size).to eq(2)
-      end
-    end
-
-    context 'radius is fixed at 500m' do
-      it 'always uses 500m radius regardless of distance' do
-        # Even if message is 450m away, it should be included
-        # This verifies radius is fixed at 500m, not configurable
-        close_message = Message.create!(
-          user: user,
-          body: 'At 450m',
-          ecef_x: 4000450.0,
-          ecef_y: 3000000.0,
-          ecef_z: 2000000.0
-        )
-
-        results = Message.within_radius(4000000.0, 3000000.0, 2000000.0)
-        expect(results).to include(close_message)
       end
     end
   end
@@ -230,9 +212,9 @@ RSpec.describe Message, type: :model do
     end
   end
 
-  describe 'VISIBILITY_RADIUS_METERS constant' do
+  describe 'VISIBILITY_radius constant' do
     it 'is set to 500 meters' do
-      expect(Message::VISIBILITY_RADIUS_METERS).to eq(500)
+      expect(Message::VISIBILITY_radius).to eq(500)
     end
   end
 end

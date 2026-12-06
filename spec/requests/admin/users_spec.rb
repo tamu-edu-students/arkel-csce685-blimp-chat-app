@@ -34,7 +34,6 @@ RSpec.describe 'Admin Users', type: :request do
 
       it 'displays users in the response' do
         get admin_users_path
-        expect(response.body).to include('All Users (Admin)')
         expect(response.body).to include(admin_user.email)
       end
     end

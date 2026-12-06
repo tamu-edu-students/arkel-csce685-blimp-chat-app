@@ -15,34 +15,21 @@ class ApplicationController < ActionController::Base
   def current_location
     p = params.permit(:ecef_x, :ecef_y, :ecef_z, :lat, :lon, :address)
 
-    x, y, z = if p[:ecef_x].present? && p[:ecef_y].present? && p[:ecef_z].present?
-      [ p[:ecef_x].to_f, p[:ecef_y].to_f, p[:ecef_z].to_f ]
-    else
-      lat, lon = if p[:lat].present? && p[:lon].present?
-        [ p[:lat].to_f, p[:lon].to_f ]
-      elsif p[:address].present?
-        MessageHelper.address_to_latlon(p[:address])
-      else
-        [ nil, nil ]
-      end
+    x, y, z = cookies[:ecef_x]&.to_f, cookies[:ecef_y]&.to_f, cookies[:ecef_z]&.to_f
 
-      if lat && lon
-        MessageHelper.geo_to_cartesian(lat, lon)
-      else
-        [ nil, nil, nil ]
-      end
+    if p[:ecef_x].present? && p[:ecef_y].present? && p[:ecef_z].present?
+      x, y, z = p[:ecef_x].to_f, p[:ecef_y].to_f, p[:ecef_z].to_f
+    elsif p[:lat].present? && p[:lon].present?
+      x, y, z = MessageHelper.geo_to_cartesian(p[:lat].to_f, p[:lon].to_f)
+    elsif p[:address].present?
+      x, y, z = MessageHelper.address_to_cartesian(p[:address])
     end
 
-    @location_available = true
-    if x && y && z
-      cookies[:ecef_x] = x
-      cookies[:ecef_y] = y
-      cookies[:ecef_z] = z
+    @location_available = x && y && z
+    if @location_available
+      cookies[:ecef_x], cookies[:ecef_y], cookies[:ecef_z] = x, y, z
       [ x, y, z ]
-    elsif cookies[:ecef_x].present? && cookies[:ecef_y].present? && cookies[:ecef_z].present?
-      [ cookies[:ecef_x].to_f, cookies[:ecef_y].to_f, cookies[:ecef_z].to_f ]
     else
-      @location_available = false
       [ nil, nil, nil ]
     end
   end
@@ -65,7 +52,7 @@ class ApplicationController < ActionController::Base
 
   def require_login
     unless current_user
-      redirect_to root_path
+      redirect_to root_path, alert: "Please sign in for access."
     end
   end
 

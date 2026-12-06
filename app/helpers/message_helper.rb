@@ -35,6 +35,7 @@ module MessageHelper
       [ nil, nil ]
     end
   end
+  module_function :address_to_latlon
 
   def address_to_cartesian(address)
     lat, lon = address_to_latlon(address)

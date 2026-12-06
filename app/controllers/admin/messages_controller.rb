@@ -10,13 +10,5 @@ module Admin
       Message.find(params[:id]).destroy
       redirect_to admin_messages_path, notice: "Message deleted successfully"
     end
-
-    private
-
-    def require_admin
-      unless current_user&.admin?
-        redirect_to chat_path, alert: "Admin access only"
-      end
-    end
   end
 end

@@ -19,23 +19,41 @@ RSpec.describe 'Messages', type: :request do
 
       it 'creates a message' do
         expect {
-          post messages_path, params: { message: { body: 'Test message',
-          lat: 34.729847,
-          lon: -86.5859011 } }
+          post messages_path, params: {
+            message: {
+              body: 'Test message',
+              delete_after: 15,
+              delete_after_units: "minutes"
+            },
+            lat: 34.729847,
+            lon: -86.5859011
+          }
         }.to change(Message, :count).by(1)
       end
 
       it 'redirects to chat path on success' do
-        post messages_path, params: { message: { body: 'Test message',
+        post messages_path, params: {
+          message: {
+            body: 'Test message',
+            delete_after: 15,
+            delete_after_units: "minutes"
+          },
           lat: 34.729847,
-          lon: -86.5859011 } }
-        expect(response).to redirect_to(chat_path(lat: '34.729847', lon: '-86.5859011'))
+          lon: -86.5859011
+        }
+        expect(response).to redirect_to(chat_path)
       end
 
       it 'sets correct ECEF coordinates on message with lat/lon' do
-        post messages_path, params: { message: { body: 'Hello from Huntsville, AL!',
+        post messages_path, params: {
+          message: {
+            body: 'Hello from Huntsville, AL!',
+            delete_after: 15,
+            delete_after_units: "minutes"
+          },
           lat: 34.729847,
-          lon: -86.5859011 } }
+          lon: -86.5859011
+        }
         message = Message.last
         expect(message.ecef_x).to be_within(1.0).of(312503)
         expect(message.ecef_y).to be_within(1.0).of(-5238246)
@@ -43,8 +61,14 @@ RSpec.describe 'Messages', type: :request do
       end
 
       it 'sets correct ECEF coordinates on message with address' do
-        post messages_path, params: { message: { body: 'Hello from Zachry Engineering Education Complex!',
-          address: 'Zachry Engineering Education Complex, College Station, TX' } }
+        post messages_path, params: {
+          message: {
+            body: 'Hello from Zachry Engineering Education Complex!',
+            delete_after: 15,
+            delete_after_units: "minutes"
+          },
+          address: 'Zachry Engineering Education Complex, College Station, TX'
+        }
         message = Message.last
         # the building has a radius of about 100m, so allow some leeway
         expect(message.ecef_x).to be_within(100.0).of(-606693)
@@ -52,9 +76,28 @@ RSpec.describe 'Messages', type: :request do
         expect(message.ecef_z).to be_within(100.0).of(3229843)
       end
 
+      context 'with no location data' do
+        it 'throws an error' do
+          post messages_path, params: {
+            message: {
+              body: 'Hello from Zachry Engineering Education Complex!',
+              delete_after: 15,
+              delete_after_units: "minutes"
+            }
+          }
+          expect(response).to have_http_status(:bad_request)
+        end
+      end
+
       context 'with invalid message' do
         it 'redirects with error when body is blank' do
-          post messages_path, params: { message: { body: '' } }
+          post messages_path, params: {
+            message: {
+              body: ''
+            },
+            lat: 34.729847,
+            lon: -86.5859011
+          }
           expect(response).to redirect_to(chat_path)
         end
       end

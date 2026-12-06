@@ -11,30 +11,50 @@ RSpec.describe MessagesController, type: :controller do
 
       it 'creates a message' do
         expect {
-          post :create, params: { message: { body: 'Test message', lat: 34.729847, lon: -86.5859011 } }
+          post :create, params: {
+            message: { body: 'Test message' },
+            lat: 34.729847,
+            lon: -86.5859011
+          }
         }.to change(Message, :count).by(1)
       end
 
       it 'redirects to chat path on success' do
-        post :create, params: { message: { body: 'Test message', lat: 34.729847, lon: -86.5859011 } }
-        expect(response).to redirect_to(chat_path(lat: '34.729847', lon: '-86.5859011'))
+        post :create, params: {
+          message: { body: 'Test message' },
+          lat: 34.729847,
+          lon: -86.5859011
+        }
+        expect(response).to redirect_to(chat_path)
       end
 
-      context 'with invalid message' do
-        it 'redirects with error when body is blank' do
-          post :create, params: { message: { body: '' } }
+      context 'when body is blank' do
+        it 'does not create a message' do
+          expect {
+            post :create, params: {
+              message: { body: '' },
+              lat: 34.729847,
+              lon: -86.5859011
+            }
+          }.not_to change(Message, :count)
+        end
+
+        it 'redirects to chat path' do
+          post :create, params: {
+            message: { body: '' },
+            lat: 34.729847,
+            lon: -86.5859011
+          }
           expect(response).to redirect_to(chat_path)
         end
 
         it 'sets flash alert with error message' do
-          post :create, params: { message: { body: '' } }
+          post :create, params: {
+            message: { body: '' },
+            lat: 34.729847,
+            lon: -86.5859011
+          }
           expect(flash[:alert]).to be_present
-        end
-
-        it 'does not create a message when body is blank' do
-          expect {
-            post :create, params: { message: { body: '' } }
-          }.not_to change(Message, :count)
         end
       end
 
@@ -48,10 +68,10 @@ RSpec.describe MessagesController, type: :controller do
         post :create, params: {
           message: {
             body: 'Test message',
-            lat: 34.729847,
-            lon: -86.5859011,
             images: [ uploaded_file ]
-          }
+          },
+          lat: 34.729847,
+          lon: -86.5859011
         }
 
         expect(Message.last.images).to be_attached
@@ -60,17 +80,20 @@ RSpec.describe MessagesController, type: :controller do
         tempfile&.close!
       end
 
-      it 'creates a message using lat/lon cookies' do
-        cookies[:lat] = '34.729847'
-        cookies[:lon] = '-86.5859011'
+      context 'when location cookies are set' do
+        before do
+          cookies[:ecef_x], cookies[:ecef_y], cookies[:ecef_z] = 4000000.0, 3000000.0, 2000000.0
+        end
 
-        expect {
-          post :create, params: { message: { body: 'Cookie location message' } }
-        }.to change(Message, :count).by(1)
+        it 'creates a message without specifying location' do
+          expect {
+            post :create, params: { message: { body: 'Cookie location message' } }
+          }.to change(Message, :count).by(1)
 
-        expect(Message.last.ecef_x).to be_present
-        expect(Message.last.ecef_y).to be_present
-        expect(Message.last.ecef_z).to be_present
+          expect(Message.last.ecef_x).to be_present
+          expect(Message.last.ecef_y).to be_present
+          expect(Message.last.ecef_z).to be_present
+        end
       end
     end
 

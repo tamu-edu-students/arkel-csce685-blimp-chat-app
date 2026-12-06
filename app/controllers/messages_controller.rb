@@ -14,48 +14,39 @@ class MessagesController < ApplicationController
     else
       nil
     end
-    redirect_to redirect_path(location_params, @message.channel_id), alert: alert
+    redirect_to redirect_path(@message.channel_id), alert: alert
   end
 
   def destroy
     @message = Message.find(params[:id])
     if @message.user_id == current_user.id
       @message.destroy
-      redirect_to redirect_path(params.permit(:lat, :lon, :address), @message.channel_id), notice: "Message deleted"
+      redirect_to redirect_path(@message.channel_id), notice: "Message deleted"
     else
-      redirect_to redirect_path(params.permit(:lat, :lon, :address), @message.channel_id), alert: "You don't have permission to delete this message"
+      redirect_to redirect_path(@message.channel_id), alert: "You don't have permission to delete this message"
     end
   end
 
   private
 
   def message_params
-    p = params.require(:message).permit(:body, :user_id, :channel_id, :lat, :lon, :address, :delete_after, images: [])
+    p = params.require(:message).permit(:body, :channel_id, :delete_after, :delete_after_units, images: [])
 
-    cartesian = current_location
-    if cartesian.nil? || cartesian.any?(&:nil?)
-      # fallback to center of channel if lat/lon/address is not provided
-      p = p.require(:channel_id)
-      channel = Channel.find_by(id: p[:channel_id])
-      if channel.nil?
-        Rails.logger.error("Channel not found for ID: #{p[:channel_id]}")
-        raise ActiveRecord::RecordNotFound, "Channel not found"
-      end
-      cartesian = [ channel.ecef_x, channel.ecef_y, channel.ecef_z ] if channel
-    end
-    Rails.logger.info("Cartesian coordinates: #{cartesian.inspect}")
+    x, y, z = current_location
+    raise ActionController::BadRequest, "Location required" if !(x && y && z)
+    Rails.logger.info("Cartesian coordinates: (#{x}, #{y}, #{z})")
 
     expires_at = if p[:delete_after].present?
       multiplier = Message.delete_after_units.fetch(p[:delete_after_units].to_s, 1)
-      p[:expires_at] = Time.current + (p[:delete_after].to_f * multiplier).minutes
+      Time.current + (p[:delete_after].to_f * multiplier).minutes
     else
       nil
     end
 
     p.slice(:body, :user_id, :channel_id, :images).merge(
-      ecef_x: cartesian[0],
-      ecef_y: cartesian[1],
-      ecef_z: cartesian[2],
+      ecef_x: x,
+      ecef_y: y,
+      ecef_z: z,
       expires_at: expires_at
     )
   end
@@ -70,11 +61,11 @@ class MessagesController < ApplicationController
     @current_user ||= User.find_by(id: session[:user_id])
   end
 
-  def redirect_path(location_params, channel_id)
+  def redirect_path(channel_id)
     if channel_id.nil?
-      chat_path(location_params)
+      chat_path
     else
-      channel_path(channel_id, location_params)
+      channel_path(channel_id)
     end
   end
 end

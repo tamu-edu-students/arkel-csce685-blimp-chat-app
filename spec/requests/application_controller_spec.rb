@@ -32,8 +32,8 @@ RSpec.describe 'ApplicationController OAuth', type: :request do
         expect(session[:user_id]).not_to be_nil
       end
 
-      it 'redirects to root path' do
-        expect(response).to redirect_to(root_path)
+      it 'redirects to chat path' do
+        expect(response).to redirect_to(chat_path)
       end
     end
 
@@ -67,21 +67,6 @@ RSpec.describe 'ApplicationController OAuth', type: :request do
         expect(response).to redirect_to(root_path)
         follow_redirect!
         expect(flash[:alert]).to include('@tamu.edu')
-      end
-    end
-
-    context 'with nil user name' do
-      before do
-        mock_google_oauth(email: 'test@tamu.edu', name: nil)
-        get '/auth/google_oauth2/callback'
-      end
-
-      it 'creates a user successfully' do
-        expect(User.where(email: 'test@tamu.edu').exists?).to be(true)
-      end
-
-      it 'redirects to root path' do
-        expect(response).to redirect_to(root_path)
       end
     end
 

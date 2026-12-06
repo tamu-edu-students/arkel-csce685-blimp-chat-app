@@ -23,7 +23,7 @@ RSpec.describe ChatsController, type: :controller do
 
       it 'redirects with alert in flash' do
         get :index
-        expect(flash[:alert]).to include('log in')
+        expect(flash[:alert]).to include("Please sign in for access.")
       end
     end
 
@@ -90,8 +90,7 @@ RSpec.describe ChatsController, type: :controller do
     context 'with lat and lon cookies' do
       before do
         session[:user_id] = user.id
-        cookies[:lat] = '30.615'
-        cookies[:lon] = '-96.341'
+        cookies[:ecef_x], cookies[:ecef_y], cookies[:ecef_z] = -606693, -5459887, 3229843
       end
 
       it 'uses cookie coordinates to find messages' do
