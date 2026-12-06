@@ -8,42 +8,46 @@ class MessagesController < ApplicationController
 
     location_params = params.require(:message).permit(:lat, :lon, :address).to_h
 
-    if @message.save
-      redirect_to chat_path(location_params)
-    else
+    channel = @message.channel
+    if channel.present? && @message.distance_to(channel.ecef_x, channel.ecef_y, channel.ecef_z) > channel.radius
+      flash[:alert] = "Can't send message from outside channel radius"
+    elsif !@message.save
       flash[:alert] = @message.errors.full_messages.join(", ")
-      redirect_to chat_path(location_params)
     end
+    redirect_to redirect_path(location_params, @message.channel_id)
   end
 
   def destroy
     @message = Message.find(params[:id])
     @message.destroy
-    redirect_to chat_path, notice: "Message deleted"
+    redirect_to redirect_path(params.permit(:lat, :lon, :address), @message.channel_id), notice: "Message deleted"
   end
 
   private
 
   def message_params
-    p = params.require(:message).permit(:body, :user_id, :lat, :lon, :address, :delete_after, images: [])
-    cartesian = if p[:lat].present? && p[:lon].present?
-      MessageHelper.geo_to_cartesian(p[:lat].to_f, p[:lon].to_f)
-    elsif p[:address].present?
-      MessageHelper.address_to_cartesian(p[:address])
-    elsif cookies[:lat].present? && cookies[:lon].present?
-      MessageHelper.geo_to_cartesian(cookies[:lat].to_f, cookies[:lon].to_f)
-    elsif cookies[:address].present?
-      MessageHelper.address_to_cartesian(cookies[:address])
-    else
-      [ nil, nil, nil ]
+    p = params.require(:message).permit(:body, :user_id, :channel_id, :lat, :lon, :address, :delete_after, images: [])
+
+    cartesian = current_location
+    if cartesian.nil? || cartesian.any?(&:nil?)
+      # fallback to center of channel if lat/lon/address is not provided
+      p = p.require(:channel_id)
+      channel = Channel.find_by(id: p[:channel_id])
+      if channel.nil?
+        Rails.logger.error("Channel not found for ID: #{p[:channel_id]}")
+        raise ActiveRecord::RecordNotFound, "Channel not found"
+      end
+      cartesian = [ channel.ecef_x, channel.ecef_y, channel.ecef_z ] if channel
     end
     Rails.logger.info("Cartesian coordinates: #{cartesian.inspect}")
+
     expires_at = if p[:delete_after].present?
-      Time.current + p[:delete_after].to_i.minutes
+      Time.current + (p[:delete_after].to_f * p[:delete_after_units].to_f).minutes
     else
       nil
     end
-    p.slice(:body, :user_id, :images).merge(
+
+    p.slice(:body, :user_id, :channel_id, :images).merge(
       ecef_x: cartesian[0],
       ecef_y: cartesian[1],
       ecef_z: cartesian[2],
@@ -59,5 +63,13 @@ class MessagesController < ApplicationController
 
   def current_user
     @current_user ||= User.find_by(id: session[:user_id])
+  end
+
+  def redirect_path(location_params, channel_id)
+    if channel_id.nil?
+      chat_path(location_params)
+    else
+      channel_path(channel_id, location_params)
+    end
   end
 end

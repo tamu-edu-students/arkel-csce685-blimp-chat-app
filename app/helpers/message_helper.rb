@@ -15,15 +15,25 @@ module MessageHelper
   end
   module_function :geo_to_cartesian
 
-  def address_to_cartesian(address)
+  def address_to_latlon(address)
     Rails.logger.info("Geocoding address: #{address}")
     results = Geocoder.search(address)
     if results.any?
       lat, lon = results.first.latitude, results.first.longitude
       Rails.logger.info("Geocoded coordinates: lat=#{lat}, lon=#{lon}")
-      geo_to_cartesian(lat.to_f, lon.to_f)
+      [ lat, lon ]
     else
       Rails.logger.warn("Geocoding failed for address: #{address}")
+      flash[:alert] = "Geocoding failed for address: #{address}"
+      [ nil, nil ]
+    end
+  end
+
+  def address_to_cartesian(address)
+    lat, lon = address_to_latlon(address)
+    if lat && lon
+      geo_to_cartesian(lat.to_f, lon.to_f)
+    else
       [ nil, nil, nil ]
     end
   end

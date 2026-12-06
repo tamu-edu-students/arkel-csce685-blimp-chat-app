@@ -1,0 +1,12 @@
+<div class="channel-navigation-container">
+    <nav class="channel-navigation" aria-label="Chat channels">
+        <%= link_to "Global", chat_path, class: class_names("channel-link", active: @channel.nil?) %>
+        <% @channels.each do |channel| %>
+            <%= link_to channel.name, channel_path(channel), class: class_names("channel-link", active: @channel == channel) %>
+        <% end %>
+    </nav>
+    <div class="channel-navigation right">
+        <%= link_to "Create Channel", new_channel_path, class: "channel-link" %>
+        <%= link_to "Refresh", request.path, class: "channel-link" %>
+    </div>
+</div>

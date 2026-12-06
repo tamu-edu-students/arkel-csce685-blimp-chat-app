@@ -1,0 +1,28 @@
+<div class="container">
+    <h1>New Channel</h1>
+
+    <%= form_with model: @channel, url: channels_path, local: true, class: "channel-create-form" do |f| %>
+        <div class="form-group">
+            <%= f.label :name, "Name:" %>
+            <%= f.text_field :name, required: true, placeholder: "New channel name" %>
+        </div>
+        <div class="radius-field">
+            <%= f.label :radius, "Visibile within" %>
+            <%= f.number_field :radius, min: 10, step: 10, value: @channel.radius, required: true, aria: { label: "Visibility radius in meters" } %> meters
+        </div>
+        <div class="delete-after-selection">
+            <%= f.label :default_ttl, "Messages expire after" %>
+            <%= f.number_field :default_ttl, required: true, min: 1, value: @channel.default_ttl %>
+            <%= f.select :default_ttl_units, [["minutes", 1], ["hours", 60], ["days", 24 * 60]] %>
+        </div >
+        <div class="delete-after-selection">
+            <%= f.label :delete_after, "Delete after" %>
+            <%= f.number_field :delete_after, required: true, min: 1, value: @channel.delete_after %>
+            <%= f.select :delete_after_units, [["minutes", 1], ["hours", 60], ["days", 24 * 60]] %>
+        </div >
+        <%= f.hidden_field :ecef_x, value: @channel.ecef_x %>
+        <%= f.hidden_field :ecef_y, value: @channel.ecef_y %>
+        <%= f.hidden_field :ecef_z, value: @channel.ecef_z %>
+        <%= f.submit "Create Channel" %>
+    <% end %>
+</div>

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_02_001256) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_06_065325) do
   create_table "active_storage_attachments", force: :cascade do |t|
     t.string "name", null: false
     t.string "record_type", null: false
@@ -39,6 +39,21 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_02_001256) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "channels", force: :cascade do |t|
+    t.string "name"
+    t.float "radius"
+    t.float "default_ttl"
+    t.datetime "expires_at"
+    t.float "ecef_x"
+    t.float "ecef_y"
+    t.float "ecef_z"
+    t.integer "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "default_ttl_units", default: 1, null: false
+    t.index ["user_id"], name: "index_channels_on_user_id"
+  end
+
   create_table "messages", force: :cascade do |t|
     t.integer "user_id", null: false
     t.text "body"
@@ -49,6 +64,8 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_02_001256) do
     t.datetime "updated_at", null: false
     t.string "room"
     t.datetime "expires_at"
+    t.integer "channel_id"
+    t.index ["channel_id"], name: "index_messages_on_channel_id"
     t.index ["user_id"], name: "index_messages_on_user_id"
   end
 
@@ -70,5 +87,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_02_001256) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "channels", "users"
+  add_foreign_key "messages", "channels"
   add_foreign_key "messages", "users"
 end

@@ -1,14 +1,19 @@
 class Message < ApplicationRecord
   belongs_to :user
+  belongs_to :channel, optional: true
+
 
   # Constants - Fixed visibility radius per US4.1
-  VISIBILITY_RADIUS_METERS = 500
+  VISIBILITY_radius = 500
 
   # Validations
   validates :body, presence: true
   validates :ecef_x, presence: true
   validates :ecef_y, presence: true
   validates :ecef_z, presence: true
+
+  attr_accessor :delete_after
+  attr_accessor :delete_after_units
 
   validates :expires_at, presence: true, if: -> { expires_at.present? && expires_at > Time.current }
 
@@ -29,32 +34,35 @@ class Message < ApplicationRecord
     )
   end
 
-  scope :cleanup_expired_messages, -> {
+  scope :cleanup_expired, -> {
     where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).delete_all
   }
 
   # Class method (scope): Find messages within FIXED 500m radius
   # Radius is not configurable per requirements (US4.1)
-  scope :within_radius, ->(x, y, z) {
-    radius_meters = VISIBILITY_RADIUS_METERS
+  scope :global_within_radius, ->(x, y, z) {
+    radius = VISIBILITY_radius
 
     # Bounding box optimization: filter candidates before expensive sqrt
     where(
+      "channel_id IS NULL"
+    )
+    .where(
       "ecef_x BETWEEN ? AND ? AND
        ecef_y BETWEEN ? AND ? AND
        ecef_z BETWEEN ? AND ?",
-      x - radius_meters, x + radius_meters,
-      y - radius_meters, y + radius_meters,
-      z - radius_meters, z + radius_meters
+      x - radius, x + radius,
+      y - radius, y + radius,
+      z - radius, z + radius
     )
     # Add WHERE clause to filter by exact distance
     .where(
-      "SQRT(
+      "(
         POW(ecef_x - ?, 2) +
         POW(ecef_y - ?, 2) +
         POW(ecef_z - ?, 2)
       ) <= ?",
-      x.to_f, y.to_f, z.to_f, radius_meters
+      x.to_f, y.to_f, z.to_f, radius**2
     )
     # Calculate exact distance and add as 'distance' attribute
     .select(
@@ -66,7 +74,26 @@ class Message < ApplicationRecord
       ) AS distance"
     )
     # Order by most recent first
-    .order("created_at DESC")
+    .order(created_at: :desc)
+  }
+
+  scope :within_channel, ->(channel, x, y, z) {
+    channel_id = channel.respond_to?(:id) ? channel.id : channel
+
+    selected = where(channel_id: channel_id)
+
+    if x && y && z
+      selected = selected.select(
+        "messages.*",
+        "SQRT(
+          POW(ecef_x - #{x.to_f}, 2) +
+          POW(ecef_y - #{y.to_f}, 2) +
+          POW(ecef_z - #{z.to_f}, 2)
+        ) AS distance"
+      )
+    end
+
+    selected.order(created_at: :desc)
   }
 
   private

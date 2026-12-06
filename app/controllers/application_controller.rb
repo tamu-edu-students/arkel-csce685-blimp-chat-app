@@ -10,6 +10,29 @@ class ApplicationController < ActionController::Base
     @current_user ||= User.find_by(id: session[:user_id]) if session[:user_id]
   end
 
+  def current_location
+    p = params.permit(:lat, :lon, :address)
+
+    lat, lon = if p[:lat].present? && p[:lon].present?
+      [ p[:lat].to_f, p[:lon].to_f ]
+    elsif p[:address].present?
+      address_to_latlon(p[:address])
+    else
+      [ nil, nil ]
+    end
+
+    if lat && lon
+      cookies[:lat] = lat
+      cookies[:lon] = lon
+    end
+
+    if cookies[:lat].present? && cookies[:lon].present?
+      geo_to_cartesian(cookies[:lat].to_f, cookies[:lon].to_f)
+    else
+      [ nil, nil, nil ]
+    end
+  end
+
   def oauth_callback
     auth = request.env["omniauth.auth"]
 
@@ -23,7 +46,13 @@ class ApplicationController < ActionController::Base
 
     session[:user_id] = user.id
 
-    redirect_to root_path, notice: "Signed in as #{user.name}!"
+    redirect_to chats_path, notice: "Signed in as #{user.name}!"
+  end
+
+  def require_login
+    unless current_user
+      redirect_to root_path
+    end
   end
 
   def oauth_failure
