@@ -1,0 +1,18 @@
+<div class="container-header">
+    <div class="left">
+        <%= link_to "Back to Chat", chat_path, class: "channel-link" %>
+    </div>
+    <div class="center">
+        <h2>Admin Access</h2>
+    </div>
+    <div class="right"></div>
+</div>
+<div class="container-header">
+    <nav class="channel-navigation">
+        <ul>
+            <li><%= link_to "Users", admin_users_path, class: class_names("channel-link", active: page == "users") %>
+            <li><%= link_to "Channels", admin_channels_path, class: class_names("channel-link", active: page == "channels")%></li>
+            <li><%= link_to "Messages", admin_messages_path, class: class_names("channel-link", active: page == "messages")%></li>
+        </ul>
+    </nav>
+</div>

@@ -59,7 +59,7 @@ body {
     margin: 0 auto;
 }
 
-.header > ul {
+ul {
     list-style: none;
     padding: 0;
     margin: 0;
@@ -68,11 +68,11 @@ body {
     gap: 1.5rem;
 }
 
-.header > ul.li {
+ul.li {
     margin: 0.5rem 0;
 }
 
-.header li + li {
+li + li {
     border-left: 2px solid white; /* Adds the vertical pipe */
     padding-left: 0.75rem;
 }
@@ -134,14 +134,14 @@ body {
 }
 
 /* Chat Container */
-.chat-container {
+.container-body {
     display: flex;
     flex-direction: column;
     width: 100%;
     flex: 1;
 }
 
-.chat-container h1 {
+.container-body h1 {
     color: var(--tamu-maroon);
     margin-bottom: 1rem;
     font-weight: 600;
@@ -220,6 +220,14 @@ input[type="submit"]:hover {
 
 input[type="submit"]:active {
     transform: translateY(0);
+}
+
+.scrollable {
+    overflow: auto;
+}
+
+.scrollable > table > thead {
+    position: sticky;
 }
 
 .messages {
@@ -397,17 +405,17 @@ input[type="submit"]:active {
     font-weight: 600;
 }
 
-.admin-container table {
+.container-body table {
     width: 100%;
     border-collapse: collapse;
     margin-top: 1rem;
 }
 
-.admin-container thead {
+.container-body thead {
     background: var(--tamu-maroon-tint);
 }
 
-.admin-container th {
+.container-body th {
     padding: 1rem;
     text-align: left;
     font-weight: 600;
@@ -416,17 +424,25 @@ input[type="submit"]:active {
     font-size: 0.95rem;
 }
 
-.admin-container td {
+.container-body th, td {
     padding: 0.875rem 1rem;
     border-bottom: 1px solid #e8e8e8;
 }
 
-.admin-container tbody tr:hover {
-    background: var(--tamu-maroon-tint);
-    transition: background 0.2s;
+.container-body th.shrink, td.shrink {
+    white-space: nowrap;
 }
 
-.admin-container .sort-link {
+.container-body th.fill, td.fill {
+    width: 100%;
+}
+
+.container-body tbody tr:hover {
+    background: var(--tamu-maroon-tint);
+    transition: 0.2s;
+}
+
+.container-body .sort-link {
     color: var(--tamu-maroon);
     text-decoration: none;
     font-weight: 600;
@@ -436,29 +452,29 @@ input[type="submit"]:active {
     transition: color 0.2s;
 }
 
-.admin-container .sort-link:hover {
+.container-body .sort-link:hover {
     color: var(--tamu-maroon-dark);
     text-decoration: underline;
 }
 
-.admin-container .sort-indicator {
+.container-body .sort-indicator {
     font-size: 0.75rem;
     color: var(--tamu-maroon-dark);
 }
 
-.admin-container .btn {
+.container-body .btn-delete {
     background: #dc3545;
     color: white;
     border: none;
-    padding: 0.5rem 1rem;
+    padding: 0.25rem 0.75rem;
     border-radius: 6px;
     cursor: pointer;
     font-size: 0.9rem;
     font-weight: 600;
-    transition: all 0.2s;
+    transition: 0.2s;
 }
 
-.admin-container .btn:hover {
+.container-body .btn-delete:hover {
     background: #c82333;
     transform: translateY(-1px);
     box-shadow: 0 2px 4px rgba(220, 53, 69, 0.3);
@@ -712,10 +728,28 @@ input[type="submit"]:active {
     flex-wrap: wrap;
 }
 
-.channel-navigation-container {
+.container-header {
     display: flex;
+    align-items: center;
     gap: 1rem;
     margin-bottom: 1.5rem;
+}
+
+.left, .right {
+    flex: 1;
+    display: flex;
+}
+
+.left {
+  justify-content: flex-start; /* Aligns left content to the far left */
+}
+
+.right {
+  justify-content: flex-end; /* Aligns right content to the far right */
+}
+
+.center {
+  flex-shrink: 0; /* Prevents the centered item from squishing */
 }
 
 .channel-navigation {

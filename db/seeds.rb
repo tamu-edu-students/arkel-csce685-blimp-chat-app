@@ -5,7 +5,7 @@
 # Create admin users (skip in test environment)
 unless Rails.env.test?
   # List of admin user emails
-  admin_emails = [ 'harsh.wadhawe@tamu.edu', 'shmishra@tamu.edu' ]
+  admin_emails = [ 'arkelley77@tamu.edu', 'd-walker@tamu.edu' ]
 
   admin_emails.each do |email|
     # Try to find existing user (created via OAuth sign-in)
@@ -13,7 +13,7 @@ unless Rails.env.test?
 
     if user
       # User exists (likely from OAuth), just update role to admin
-      user.update!(role: 'admin')
+      user.update!(role: :admin)
       Rails.logger.info "Updated #{email} to admin role"
     else
       # User doesn't exist yet - create placeholder
@@ -24,7 +24,7 @@ unless Rails.env.test?
         display_name: 'System Admin',
         provider: 'google_oauth2',
         uid: 'placeholder', # Will be updated on first OAuth sign-in
-        role: 'admin'
+        role: :admin
       )
       Rails.logger.warn "Created placeholder admin user for #{email}. User must sign in via OAuth to activate."
     end

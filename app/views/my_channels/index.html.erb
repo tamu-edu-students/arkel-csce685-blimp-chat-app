@@ -1,0 +1,45 @@
+<div class="container">
+    <div class="container-header">
+        <div class="left">
+            <%= link_to "Back to Chat", chat_path, class: "channel-link" %>
+        </div>
+        <h2 class="center">My Channels</h2>
+        <div class="right">
+            <%= link_to "Create Channel", new_channel_path(return_to: request.fullpath), class: "channel-link" %>
+        </div>
+    </div>
+    <div class="container-body scrollable">
+        <table>
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Radius (m)</th>
+                    <th>Default Message Lifespan</th>
+                    <th>Expires At</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% @channels.each do |c| %>
+                    <tr>
+                        <td><%= c.name %></td>
+                        <td><%= c.radius %></td>
+                        <td><%= c.default_ttl %> <%= c.default_ttl_units %></td>
+                        <td>
+                            <% if c.expires_at.nil? %>
+                                N/A
+                            <% else %>
+                                <%= c.expires_at.to_time.localtime.strftime("%Y-%m-%d %H:%M:%S %Z") %>
+                            <% end %>
+                        </td>
+                        <td>
+                            <ul>
+                                <li><%= button_to "Delete", channel_path(c), class: "btn-delete", method: :delete, data: { turbo_confirm: "Are you sure?" } %></li>
+                            </ul>
+                        </td>
+                    </tr>
+                <% end %>
+            </tbody>
+        </table>
+    </div>
+</div>

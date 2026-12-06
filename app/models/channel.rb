@@ -2,18 +2,29 @@ class Channel < ApplicationRecord
   validates :name, presence: true, uniqueness: true
   validates :radius, presence: true, numericality: { greater_than: 0 }
   validates :default_ttl, presence: true, numericality: { greater_than: 0 }
-  enum :default_ttl_units, { minutes: 1, hours: 60, days: 24 }
+  enum :default_ttl_units, { minutes: 1, hours: 60, days: 24 * 60 }, default: :minutes, prefix: :default_ttl
   validate :expires_at_in_future
 
   validates :ecef_x, presence: true
   validates :ecef_y, presence: true
   validates :ecef_z, presence: true
 
-  attr_accessor :delete_after
-  attr_accessor :delete_after_units
+  attribute :delete_after, :float
+  attribute :delete_after_units, :integer
+  enum :delete_after_units, { minutes: 1, hours: 60, days: 24 * 60 }, prefix: :delete_after
 
   belongs_to :user
   has_many :messages, dependent: :destroy
+
+  # Instance method: Calculate Euclidean distance to a point (in meters)
+  # ECEF coordinates are already in meters, so this is straightforward 3D distance
+  def distance_to(x, y, z)
+    Math.sqrt(
+      (ecef_x - x)**2 +
+      (ecef_y - y)**2 +
+      (ecef_z - z)**2
+    )
+  end
 
   scope :cleanup_expired, -> {
     where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).delete_all

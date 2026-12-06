@@ -12,8 +12,9 @@ class Message < ApplicationRecord
   validates :ecef_y, presence: true
   validates :ecef_z, presence: true
 
-  attr_accessor :delete_after
-  attr_accessor :delete_after_units
+  attribute :delete_after, :float
+  attribute :delete_after_units, :integer
+  enum :delete_after_units, { minutes: 1, hours: 60, days: 24 * 60 }, prefix: :delete_after
 
   validates :expires_at, presence: true, if: -> { expires_at.present? && expires_at > Time.current }
 

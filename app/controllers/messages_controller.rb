@@ -6,21 +6,25 @@ class MessagesController < ApplicationController
     Rails.logger.info("Message creation params: #{params.inspect}")
     @message = current_user.messages.build(message_params)
 
-    location_params = params.require(:message).permit(:lat, :lon, :address).to_h
-
     channel = @message.channel
-    if channel.present? && @message.distance_to(channel.ecef_x, channel.ecef_y, channel.ecef_z) > channel.radius
-      flash[:alert] = "Can't send message from outside channel radius"
+    alert = if channel.present? && @message.distance_to(channel.ecef_x, channel.ecef_y, channel.ecef_z) > channel.radius
+      "Can't send message from outside channel radius"
     elsif !@message.save
-      flash[:alert] = @message.errors.full_messages.join(", ")
+      @message.errors.full_messages.join(", ")
+    else
+      nil
     end
-    redirect_to redirect_path(location_params, @message.channel_id)
+    redirect_to redirect_path(location_params, @message.channel_id), alert: alert
   end
 
   def destroy
     @message = Message.find(params[:id])
-    @message.destroy
-    redirect_to redirect_path(params.permit(:lat, :lon, :address), @message.channel_id), notice: "Message deleted"
+    if @message.user_id == current_user.id
+      @message.destroy
+      redirect_to redirect_path(params.permit(:lat, :lon, :address), @message.channel_id), notice: "Message deleted"
+    else
+      redirect_to redirect_path(params.permit(:lat, :lon, :address), @message.channel_id), alert: "You don't have permission to delete this message"
+    end
   end
 
   private
@@ -42,7 +46,8 @@ class MessagesController < ApplicationController
     Rails.logger.info("Cartesian coordinates: #{cartesian.inspect}")
 
     expires_at = if p[:delete_after].present?
-      Time.current + (p[:delete_after].to_f * p[:delete_after_units].to_f).minutes
+      multiplier = Message.delete_after_units.fetch(p[:delete_after_units].to_s, 1)
+      p[:expires_at] = Time.current + (p[:delete_after].to_f * multiplier).minutes
     else
       nil
     end

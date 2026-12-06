@@ -1,7 +1,6 @@
 class ChatsController < ApplicationController
   include MessageHelper
   before_action :require_login
-  before_action :cleanup
 
   def index
     x, y, z = current_location
@@ -15,7 +14,7 @@ class ChatsController < ApplicationController
         ecef_y: y,
         ecef_z: z,
         delete_after: 30,
-        delete_after_units: 1
+        delete_after_units: "minutes"
       )
     else
       # Geocoding failed, show empty state
@@ -24,17 +23,5 @@ class ChatsController < ApplicationController
       @messages = []
       @new_message = nil
     end
-  end
-
-  private
-
-  def current_user
-    @current_user ||= User.find_by(id: session[:user_id])
-  end
-  helper_method :current_user
-
-  def cleanup
-    Channel.cleanup_expired
-    Message.cleanup_expired
   end
 end

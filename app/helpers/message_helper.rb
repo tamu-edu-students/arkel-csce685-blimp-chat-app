@@ -1,4 +1,12 @@
 module MessageHelper
+  def units_to_str(minutes)
+    {
+      1 => "minutes",
+      60 => "hours",
+      24 * 60 => "days"
+    }[minutes]
+  end
+
   def geo_to_cartesian(lat, lon)
     Rails.logger.info("Converting geo to cartesian: lat=#{lat}, lon=#{lon}")
     # https://ea4eoz.blogspot.com/2015/11/simple-wgs-84-ecef-conversion-functions.html
@@ -24,7 +32,6 @@ module MessageHelper
       [ lat, lon ]
     else
       Rails.logger.warn("Geocoding failed for address: #{address}")
-      flash[:alert] = "Geocoding failed for address: #{address}"
       [ nil, nil ]
     end
   end

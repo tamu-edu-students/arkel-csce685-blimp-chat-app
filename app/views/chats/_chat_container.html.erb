@@ -1,6 +1,19 @@
-<section class="chat-container">
+<section class="container-body">
   <div class="messages">
-    <% if @messages.empty? %>
+    <% if !@location_available %>
+      <div class="empty-messages">Location not provided. Please provide your location to see messages.</div>
+        <form action="<%= request.path %>" method="get" class="location-form">
+          <label for="address">Enter your location:</label>
+          <div class="form-group">
+            <input type="text" id="address" name="address" placeholder="e.g., 1600 Amphitheatre Parkway, Mountain View, CA">
+            <div class="location-buttons">
+              <button type="button" id="use-location-btn" class="btn-location">Use My Location</button>
+              <button type="submit" class="btn-submit">Submit</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    <% elsif @messages.empty? %>
       <div class="empty-messages">No messages yet. Be the first to post!</div>
     <% else %>
       <% @messages.each do |msg| %>
@@ -20,7 +33,7 @@
         <div class="delete-after-selection">
           <%= f.label :delete_after, "Delete after" %>
           <%= f.number_field :delete_after, required: true, min: 1, value: @new_message.delete_after %>
-          <%= f.select :delete_after_units, [["minutes", 1], ["hours", 60], ["days", 24 * 60]] %>
+          <%= f.select :delete_after_units, Channel.default_ttl_units.keys.map { |k| [k.titleize, k] } %>
         </div >
         <div class="composer-btns">
           <label class="composer-btn">
@@ -32,75 +45,4 @@
       </div>
     <% end %>
   <% end %>
-
-  <script>
-    async function setLocationCookies(position) {
-      console.log('Got location: ', position.coords.latitude, position.coords.longitude);
-      const latitude = String(position.coords.latitude);
-      const longitude = String(position.coords.longitude);
-      const oldLat = await cookieStore.get('lat');
-      const oldLon = await cookieStore.get('lon');
-
-      const changed = !oldLat || !oldLon ||
-        oldLat.value !== latitude || oldLon.value !== longitude;
-
-      await cookieStore.set('lat', latitude);
-      await cookieStore.set('lon', longitude);
-
-      if (changed) {
-        window.location.href = '<%= request.path %>?lat=' + latitude + '&lon=' + longitude;
-      }
-    }
-    function handleLocationError(error) {
-      let message = 'Location request failed or was denied.';
-      if (error.code === error.PERMISSION_DENIED) {
-        cookieStore.set('locationDenied', 'true');
-        message = 'Location access denied. Please enter your address manually.';
-      } else if (error.code === error.POSITION_UNAVAILABLE) {
-        message = 'Location data unavailable. Please enter your address manually.';
-      } else if (error.code === error.TIMEOUT) {
-        message = 'Location request timed out. Please try again or enter your address manually.';
-      }
-      alert(message);
-    }
-    function getCurrentPosition() {
-      if (!navigator.geolocation) {
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        setLocationCookies,
-        handleLocationError,
-        {
-          enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 0
-        });
-    }
-    document.addEventListener('DOMContentLoaded', function() {
-      if (navigator.geolocation) {
-        if (cookieStore.get('locationDenied').value === 'true') {
-          console.log('Location access previously denied. Not requesting again.');
-        } else {
-          getCurrentPosition();
-        }
-      }
-
-      const btn = document.getElementById('use-location-btn');
-      if (!btn) {
-        return;
-      }
-
-      if (!navigator.geolocation) {
-        btn.disabled = true;
-      } else {
-        btn.addEventListener('click', function() {
-          const btn = this;
-          const originalText = btn.textContent;
-          btn.disabled = true;
-          btn.textContent = 'Getting location...';
-          getCurrentPosition();
-        });
-      }
-    });
-  </script>
 </section>

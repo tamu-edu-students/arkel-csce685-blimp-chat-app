@@ -19,13 +19,17 @@ Rails.application.routes.draw do
   resources :messages, only: [ :create, :destroy ]
 
   # Admin view — optional: all messages
-  get "/admin/messages", to: "admin/messages#index", as: :admin_messages
-  get "/admin/users", to: "admin/users#index", as: :admin_users
-  patch "/admin/users/:id", to: "admin/users#update", as: :admin_user
+  namespace :admin do
+    resources :messages, only: [ :index, :destroy ]
+    resources :users, only: [ :index, :update ]
+    resources :channels, only: [ :index, :update, :destroy ]
+  end
 
-  resources :channels, only: [ :show ] do
+  resources :channels, only: [ :show, :new, :create, :destroy ] do
     member do
       patch :give_to
     end
   end
+
+  get "/my_channels", to: "my_channels#index", as: :my_channels
 end

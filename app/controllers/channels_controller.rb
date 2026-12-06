@@ -5,8 +5,7 @@ class ChannelsController < ApplicationController
   def show
     @channel = Channel.find(params[:id])
     if !@channel.present?
-      flash[:alert] = "Channel no longer exists"
-      redirect_to chats_path
+      redirect_to chats_path, alert: "Channel does not exist"
     end
 
     channel_query = Channel.where(id: params[:id])
@@ -34,74 +33,54 @@ class ChannelsController < ApplicationController
 
   def new
     x, y, z = current_location
-    @channel = Channel.build(
+    @channel = Channel.new(
       radius: 500,
       ecef_x: x,
       ecef_y: y,
       ecef_z: z,
       default_ttl: 30,
-      default_ttl_units: 1,
+      default_ttl_units: :minutes,
       delete_after: 1,
-      delete_after_units: 24 * 60
+      delete_after_units: :days
     )
   end
 
   def create
     @channel = current_user.channels.build(channel_params)
+    return_to = url_from(params[:return_to])
     if @channel.save
-      redirect_to @channel, notice: "Channel created successfully."
+      redirect_to return_to || @channel, notice: "Channel created successfully."
     else
-      flash[:alert] = @channel.errors.full_messages.join(", ")
-      redirect_to chat_path
+      redirect_to return_to || chat_path, alert: @channel.errors.full_messages.join(", ")
     end
   end
 
   def destroy
     @channel = Channel.find(params[:id])
-    if @channel.user == current_user
+    return_to = url_from(params[:return_to])
+    if @channel.user_id == current_user.id
       @channel.destroy
-      redirect_to chat_path, notice: "Channel deleted successfully."
+      redirect_to return_to || request.path, notice: "Channel deleted successfully."
     else
-      redirect_to @channel, alert: "You are not authorized to delete this channel."
-    end
-  end
-
-  def give_to
-    @channel = Channel.find(params[:id])
-    @user = User.find_by(id: params[:user_id])
-
-    if @channel.user == current_user
-      if @user
-        @channel.update(user: @user)
-        redirect_to @channel, notice: "Channel ownership transferred to #{@user.name}."
-      else
-        redirect_to @channel, alert: "User not found."
-      end
-    else
-      redirect_to @channel, alert: "You are not authorized to transfer this channel."
+      redirect_to return_to || @channel, alert: "You are not authorized to delete this channel."
     end
   end
 
   private
 
   def channel_params
-    permitted = params.require(:channel).permit(
+    p = params.require(:channel).permit(
       :name, :radius, :default_ttl, :default_ttl_units,
-      :lat, :lon, :address,
       :delete_after, :delete_after_units
     )
 
     if p[:delete_after].present?
-      permitted[:expires_at] = Time.current + (p[:delete_after].to_f * p[:delete_after_units].to_f).minutes
+      multiplier = Channel.delete_after_units.fetch(p[:delete_after_units].to_s, 1)
+      p[:expires_at] = Time.current + (p[:delete_after].to_f * multiplier).minutes
     end
 
-    if permitted[:ecef_x].blank? || permitted[:ecef_y].blank? || permitted[:ecef_z].blank?
-      x, y, z = current_location
-      permitted[:ecef_x] = x
-      permitted[:ecef_y] = y
-      permitted[:ecef_z] = z
-    end
+    p[:ecef_x], p[:ecef_y], p[:ecef_z] = current_location
 
-    permitted.slice(:name, :radius, :default_ttl, :default_ttl_units, :expires_at, :ecef_x, :ecef_y, :ecef_z)
+    p.slice(:name, :radius, :default_ttl, :default_ttl_units, :expires_at, :ecef_x, :ecef_y, :ecef_z)
   end
 end

@@ -22,27 +22,115 @@
     <%= javascript_importmap_tags %>
   </head>
 
+  <script>
+    let navigating = false;
+    document.addEventListener('turbo:before-visit', () => { navigating = true; });
+    document.addEventListener('turbo:load', () => { navigating = false; });
+    window.addEventListener('pagehide', () => { navigating = true; });
+
+    async function setLocationCookies(position) {
+      console.log('Got location: ', position.coords.latitude, position.coords.longitude);
+      const latitude = String(position.coords.latitude);
+      const longitude = String(position.coords.longitude);
+
+      const pOldLat = cookieStore.get('lat');
+      const pOldLon = cookieStore.get('lon');
+
+      const pSetNewLat = cookieStore.set('lat', latitude);
+      const pSetNewLon = cookieStore.set('lon', longitude);
+
+      const oldLat = await pOldLat;
+      const oldLon = await pOldLon;
+
+      const changed = !oldLat || !oldLon ||
+        oldLat.value !== latitude || oldLon.value !== longitude;
+
+      if (changed && !navigating) {
+        const url = new URL(window.location.href);   // current URL, not the stale one
+        url.searchParams.set('lat', latitude);
+        url.searchParams.set('lon', longitude);
+        window.location.replace(url);
+      }
+
+      await pSetNewLat;
+      await pSetNewLon;
+    }
+    async function handleLocationError(error) {
+      let message = 'Location request failed or was denied.';
+      let p = null;
+      if (error.code === error.PERMISSION_DENIED) {
+        p = cookieStore.set('locationDenied', 'true');
+        message = 'Location access denied. Please enter your address manually.';
+      } else if (error.code === error.POSITION_UNAVAILABLE) {
+        message = 'Location data unavailable. Please enter your address manually.';
+      } else if (error.code === error.TIMEOUT) {
+        message = 'Location request timed out. Please try again or enter your address manually.';
+      }
+      alert(message);
+      if (p) {
+        await p;
+      }
+    }
+    async function getCurrentPosition() {
+      if (!navigator.geolocation) {
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        setLocationCookies,
+        handleLocationError,
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        });
+    }
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (navigator.geolocation) {
+        getCurrentPosition();
+      }
+
+      const btn = document.getElementById('use-location-btn');
+      if (!btn) {
+        return;
+      }
+
+      if (!navigator.geolocation) {
+        btn.disabled = true;
+      } else {
+        btn.addEventListener('click', function() {
+          const btn = this;
+          const originalText = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = 'Getting location...';
+          getCurrentPosition();
+        });
+      }
+    });
+  </script>
+
   <body>
-    <% if flash[:notice] %>
-      <div class="flash notice"><%= flash[:notice] %></div>
-    <% end %>
-    <% if flash[:alert] %>
-      <script>alert(<%= flash[:alert] %>)</script>
-    <% end %>
-    <% if current_user.present? %>
-      <div class="navbar">
-        <nav class="header">
-          <div class="app-name">Blimp Chat App</div>
+    <div class="navbar">
+      <nav class="header">
+        <div>
+          <%= link_to "Blimp Chat App", chat_path, class: "app-name" %>
+        </div>
+        <% if current_user.present? %>
           <ul>
-            <li>Logged in as <strong><%= current_user.display_name %></strong> (<%= current_user.email %>)</li>
             <% if current_user&.admin? %>
-              <li class="admin-only"><%= link_to "Admin Messages", admin_messages_path %></li>
-              <li class="admin-only"><%= link_to "Admin Users", admin_users_path %></li>
+              <li class="admin-only"><%= link_to "Admin Access", admin_users_path %></li>
             <% end %>
+            <li><%= link_to "My Channels", my_channels_path %></li>
             <li><%= link_to "Logout", logout_path, method: :delete %></li>
           </ul>
-        </nav>
-      </div>
+        <% end %>
+      </nav>
+    </div>
+
+    <% if flash[:notice] %>
+      <script>alert("<%= j flash[:notice] %>")</script>
+    <% end %>
+    <% if flash[:alert] %>
+      <script>alert("<%= j flash[:alert] %>")</script>
     <% end %>
 
     <%= yield %>
