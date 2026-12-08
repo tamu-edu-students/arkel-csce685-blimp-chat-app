@@ -10,9 +10,6 @@ class ChatsController < ApplicationController
       @channels = Channel.within_radius(x, y, z)
       @messages = Message.global_within_radius(x, y, z)
       @new_message = Message.build(
-        ecef_x: x,
-        ecef_y: y,
-        ecef_z: z,
         delete_after: 30,
         delete_after_units: "minutes"
       )

@@ -24,10 +24,11 @@
 
   <% if @new_message %>
     <%= form_with model: @new_message, url: messages_path, local: true, class: "composer" do |f| %>
-      <%= f.hidden_field :ecef_x, value: @new_message.ecef_x %>
-      <%= f.hidden_field :ecef_y, value: @new_message.ecef_y %>
-      <%= f.hidden_field :ecef_z, value: @new_message.ecef_z %>
+      <%= f.hidden_field :lat, value: params[:lat] %>
+      <%= f.hidden_field :lon, value: params[:lon] %>
+      <%= f.hidden_field :address, value: params[:address] %>
       <%= f.hidden_field :channel_id, value: @new_message.channel_id %>
+      <%= f.label :body, "New Message", hidden: true %>
       <%= f.text_area :body, rows: 4, required: true, class: "composer-text", placeholder: "Type your message here..." %>
       <div class="composer-right">
         <div class="delete-after-selection">

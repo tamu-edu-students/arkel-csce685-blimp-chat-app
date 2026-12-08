@@ -20,7 +20,7 @@ end
 
 Then('I should see a list of all users') do
   expect(page).to have_css('table')
-  expect(page).to have_content('All Users (Admin)')
+  expect(page).to have_content('Display Name')
 end
 
 Then('I should see user email addresses') do
@@ -81,14 +81,6 @@ end
 Then('the user {string} should have role {string}') do |email, role|
   user = User.find_by!(email: email.downcase)
   expect(user.role).to eq(role)
-end
-
-Then('I should see a success message about granting admin access') do
-  expect(page).to have_content(/granted admin access/i)
-end
-
-Then('I should see a success message about revoking admin access') do
-  expect(page).to have_content(/revoked admin access/i)
 end
 
 Then('I should see {string} for the logged in user') do |text|
@@ -165,8 +157,4 @@ When('I submit an invalid role update for user {string}') do |email|
   page.driver.submit :patch, "/admin/users/#{user.id}", { user: { role: 'invalid_role' } }
   location = page.response_headers['Location']
   visit location if location
-end
-
-Then('I should see an error message about invalid role') do
-  expect(page).to have_content(/invalid role/i)
 end

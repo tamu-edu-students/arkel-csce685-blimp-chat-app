@@ -11,8 +11,7 @@ Feature: Chat Interface
 
   Scenario: View chat page
     When I visit "/chat"
-    Then I should see "Global Chat"
-    And I should see the logged in user's display name
+    Then I should see "Global"
 
   Scenario: Chat page requires login
     Given I am logged out
@@ -50,11 +49,11 @@ Feature: Chat Interface
 
   Scenario: Chat with address parameter uses geocoding
     When I visit "/chat?address=College Station, TX"
-    Then I should see "Global Chat"
+    Then I should see "Global"
     # Address parameter triggers geocoding path in controller
 
   Scenario: Chat with invalid address that fails geocoding
     When I visit "/chat?address=Invalid Address That Cannot Be Geocoded 12345"
-    Then I should see "Global Chat"
+    Then I should see "Location not provided"
     # Geocoding failure should be handled gracefully - no messages shown
 

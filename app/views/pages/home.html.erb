@@ -16,7 +16,7 @@
       </div>
     </div>
   <% else %>
-    <p class="home-description">Connect with people near you using location-based chat.</p>
+    <p class="home-description">Sign in to connect with people near you using location-based chat.</p>
     <%= form_with url: "/auth/google_oauth2", method: :post, data: { turbo: false } do |f| %>
       <%= link_to "Sign in with Google", "/auth/google_oauth2", method: :get, class: "auth-link" %>
     <% end %>

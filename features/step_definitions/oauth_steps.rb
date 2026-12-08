@@ -26,15 +26,12 @@ Then('I should not be logged in') do
   expect(Capybara.current_session.driver.request.session[:user_id]).to be_nil
 end
 
-Then('a user with email {string} should exist') do |email|
-  expect(User.where(email: email).exists?).to be(true)
+Then('a user with email {string} should exist with an anonymous display name') do |email|
+  user = User.find_by(email: email)
+  expect(user.present?).to be(true)
+  expect(user.display_name).to have_content(/Anonymous (Raccoon|Reveille|Aggie|Howdy|Squirrel)/)
 end
 
 Then('no users should exist') do
   expect(User.count).to eq(0)
-end
-
-Then('I should see an anonymous display name') do
-  visit root_path
-  expect(page).to have_content(/Anonymous (Raccoon|Reveille|Aggie|Howdy|Squirrel)/)
 end

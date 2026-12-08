@@ -2,10 +2,6 @@ When('I fill in {string} with {string}') do |field, value|
   fill_in field, with: value
 end
 
-Then('I should see an error message') do
-  expect(page).to have_content(/error|alert|can't|invalid/i)
-end
-
 When('I submit a POST request to {string} with body {string}') do |path, body|
   page.driver.post(path, message: { body: body })
   location = page.response_headers['Location']
@@ -53,6 +49,10 @@ Given('a message exists with body {string}') do |body|
     ecef_y: ecef_y,
     ecef_z: ecef_z
   )
+end
+
+Then('there should be no blank messages') do
+  expect(Message.where(body: "").exists?).to equal(false)
 end
 
 Then('the message should not have extra whitespace') do

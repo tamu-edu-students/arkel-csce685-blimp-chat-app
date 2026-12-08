@@ -16,9 +16,6 @@ class ChannelsController < ApplicationController
         .order(name: :asc)
       @messages = Message.within_channel(@channel, x, y, z)
       @new_message = @channel.messages.build(
-        ecef_x: x,
-        ecef_y: y,
-        ecef_z: z,
         delete_after: @channel.default_ttl,
         delete_after_units: @channel.default_ttl_units
       )
@@ -32,12 +29,8 @@ class ChannelsController < ApplicationController
   end
 
   def new
-    x, y, z = current_location
     @channel = Channel.new(
       radius: 500,
-      ecef_x: x,
-      ecef_y: y,
-      ecef_z: z,
       default_ttl: 30,
       default_ttl_units: :minutes,
       delete_after: 1,

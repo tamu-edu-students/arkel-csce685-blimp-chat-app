@@ -18,7 +18,7 @@ Feature: Messages
   Scenario: Cannot create empty message
     When I visit "/chat?lat=30.615&lon=-96.341"
     And I click on "Send"
-    Then I should see an error message
+    Then there should be no blank messages
 
   Scenario: Create message with whitespace
     When I visit "/chat?lat=30.615&lon=-96.341"
@@ -29,9 +29,13 @@ Feature: Messages
 
   Scenario: Admin can view all messages
     Given the logged in user should be made an admin
-    And I visit "/chat?lat=30.615&lon=-96.341"
-    And I click on "Admin Messages"
-    Then I should see "All Messages (Admin)"
+    When I visit "/chat?lat=30.615&lon=-96.341"
+    And I fill in "New Message" with "Hello, world!"
+    And I click on "Send"
+    When I visit "/chat?lat=-30.615&lon=-96.341"
+    And I click on "Admin Access"
+    And I click on "Messages"
+    Then I should see "Hello, world!"
 
   Scenario: Message creation requires login
     Given I am logged out

@@ -25,9 +25,9 @@
             <%= f.number_field :delete_after, required: true, min: 1, value: @channel.delete_after %>
             <%= f.select :delete_after_units, Channel.default_ttl_units.keys.map { |k| [k.titleize, k] } %>
         </div >
-        <%= f.hidden_field :ecef_x, value: @channel.ecef_x %>
-        <%= f.hidden_field :ecef_y, value: @channel.ecef_y %>
-        <%= f.hidden_field :ecef_z, value: @channel.ecef_z %>
+        <%= f.hidden_field :lat, value: params[:lat] %>
+        <%= f.hidden_field :lon, value: params[:lon] %>
+        <%= f.hidden_field :address, value: params[:address] %>
         <%= f.submit "Create Channel" %>
     <% end %>
 </div>

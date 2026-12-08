@@ -10,16 +10,15 @@ Feature: TAMU Google OAuth login
     Given Google OAuth returns email "student@tamu.edu"
     When I visit "/auth/google_oauth2/callback"
     Then I should be logged in
-    And a user with email "student@tamu.edu" should exist
+    And a user with email "student@tamu.edu" should exist with an anonymous display name
 
   Scenario: Login fails with non-TAMU email
     Given Google OAuth returns email "someone@gmail.com"
     When I visit "/auth/google_oauth2/callback"
     Then I should not be logged in
     And no users should exist
-    
-    Scenario: User gets anonymous display name
-    Given Google OAuth returns email "student@tamu.edu"
-    When I visit "/auth/google_oauth2/callback"
-    Then I should be logged in
-    And I should see an anonymous display name
+
+  Scenario: OAuth failure is handled gracefully
+    When I visit "/auth/failure?message=access_denied"
+    Then I should be redirected to the homepage
+    And I should not be logged in
