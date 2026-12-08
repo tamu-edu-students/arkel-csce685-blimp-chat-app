@@ -3,10 +3,10 @@ _A location-based chat application where Texas A&M University students can send 
 ---
 ### Technology Stack
 
-- **Backend:** Ruby on Rails 8.0.3
+- **Backend:** Ruby on Rails 8.0.4
 - **Database:** SQLite3 (development), PostgreSQL (production)
 - **Authentication:** OmniAuth + Google OAuth 2.0
-- **Testing:** RSpec (96% coverage), Cucumber
+- **Testing:** RSpec (97% coverage), Cucumber (68%)
 - **Location:** ECEF Cartesian coordinates for distance calculations
 - **Deployment:** Heroku
 ---
@@ -26,6 +26,8 @@ _A location-based chat application where Texas A&M University students can send 
 
 ## Part 1: Local Development Setup
 
+First, [install Ruby on Rails](https://guides.rubyonrails.org/install_ruby_on_rails.html)
+
 1. Clone Repository
 ```bash
 git clone https://github.com/tamu-edu-students/CSCE-606-Project-3-Group-7.git
@@ -34,6 +36,9 @@ cd CSCE-606-Project-3-Group-7
 
 2. Install Dependencies
 ```bash
+# Install libvips
+sudo apt update && sudo apt install libvips
+
 # Install Ruby gems
 bundle install
 
@@ -48,18 +53,12 @@ Create `.env` file in project root:
 touch .env
 ```
 
-4. Add your Google OAuth credentials:
-```
-GOOGLE_CLIENT_ID=your_client_id_from_google_console
-GOOGLE_CLIENT_SECRET=your_client_secret_from_google_console
-```
-
 **⚠️ Important:** 
 - No quotes around values
 - Add `.env` to `.gitignore` (already done)
 - Never commit credentials to Git
 
-5. Google OAuth Setup
+4. Google OAuth Setup
 
 * Go to [Google Cloud Console](https://console.cloud.google.com/)
 * Create a new project: "Proximity Chat App"
@@ -76,8 +75,21 @@ GOOGLE_CLIENT_SECRET=your_client_secret_from_google_console
      - `http://localhost:3000/auth/google_oauth2/callback` (development)
      - `https://your-app-name.herokuapp.com/auth/google_oauth2/callback` (production)
 * Copy **Client ID** and **Client Secret** to `.env` file
+```
+GOOGLE_CLIENT_ID=your_client_id_from_google_console
+GOOGLE_CLIENT_SECRET=your_client_secret_from_google_console
+```
+
+5. Configure Google Cloud Storage
+Follow the instructions at [https://docs.cloud.google.com/storage/docs/creating-buckets](https://docs.cloud.google.com/storage/docs/creating-buckets) to create a cloud storage bucket named `blimp-attachments-production`.
+
+You'll need to also create a service account, under "IAM & Admin" in the hamburger menu. Save the `.json` credential file, you'll need it.
+
+Go back to the storage bucket & configure the service account for complete access, then copy the credential file to the repository root as `.env-gcs-service-acct.json`.
 
 6. Setup Database
+** Important: ** Double-check db/seeds.rb to ensure the admin list is correct.
+
 ```bash
 # Create database
 rails db:create
@@ -299,29 +311,6 @@ heroku run rails db:migrate
 # Reset database (⚠️ destroys data)
 heroku pg:reset DATABASE_URL
 heroku run rails db:migrate
-```
-
----
-
-## Performance Optimization (Production)
-
-1. Enable Caching
-```bash
-heroku run rails cache:enable
-```
-
-2. Scale Dynos (if needed)
-```bash
-# Check current dynos
-heroku ps
-
-# Scale web dynos
-heroku ps:scale web=2
-```
-
-3. Add Redis for Caching (Optional)
-```bash
-heroku addons:create heroku-redis:mini
 ```
 
 ---
