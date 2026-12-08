@@ -36,7 +36,8 @@ class Message < ApplicationRecord
   end
 
   scope :cleanup_expired, -> {
-    where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).delete_all
+    where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).destroy_all
+    ActiveStorage::Blob.unattached.find_each(&:purge_later)
   }
 
   # Class method (scope): Find messages within FIXED 500m radius

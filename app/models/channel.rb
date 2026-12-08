@@ -27,7 +27,7 @@ class Channel < ApplicationRecord
   end
 
   scope :cleanup_expired, -> {
-    where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).delete_all
+    where("expires_at IS NOT NULL AND expires_at <= ?", Time.current).destroy_all
   }
 
   scope :within_radius, ->(x, y, z) {
