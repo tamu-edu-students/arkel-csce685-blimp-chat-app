@@ -19,7 +19,7 @@ class MessagesController < ApplicationController
 
   def destroy
     @message = Message.find(params[:id])
-    if @message.user_id == current_user.id
+    if current_user.admin? || current_user.id == @message.channel&.user_id || current_user.id == @message.user_id
       @message.destroy
       redirect_to redirect_path(@message.channel_id), notice: "Message deleted"
     else

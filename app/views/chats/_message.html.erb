@@ -5,7 +5,7 @@
         <% if msg.respond_to?(:distance) %>
             <span class="distance"><%= msg.distance.to_i %> m away</span>
         <% end %>
-        <% if msg.user_id == current_user.id %>
+        <% if current_user.admin? || current_user.id == msg.channel&.user_id || current_user.id == msg.user_id %>
             <%= button_to "Delete", message_path(msg), method: :delete, data: { turbo_confirm: "Are you sure?" } %>
         <% end %>
     </div>
